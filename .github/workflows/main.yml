@@ -1,0 +1,43 @@
+name: Build Miracast Second Screen
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Build Sink App
+        working-directory: app
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Build Xposed Hook
+        working-directory: xposed_hook
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Package Artifacts
+        run: |
+          mkdir -p output
+          find app -name "*.apk" -exec cp {} output/sink-app.apk \;
+          find xposed_hook -name "*.apk" -exec cp {} output/xposed-hook.apk \;
+          cp -r module output/module_folder
+          cd output && zip -r miracast_build.zip .
+
+      - name: Upload Build Output
+        uses: actions/upload-artifact@v4
+        with:
+          name: miracast-second-screen-build
+          path: output/miracast_build.zip
